@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="200" y2="200">
+      <stop offset="0%" stop-color="#00f2ff" />
+      <stop offset="100%" stop-color="#007c91" />
+    </linearGradient>
+    <filter id="glow">
+      <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+      <feMerge>
+        <feMergeNode in="coloredBlur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+  </defs>
+  <rect width="200" height="200" rx="36" fill="#0a0a0c" />
+  <path d="M50 50 L150 50 L150 150 L50 150 Z" fill="none" stroke="url(#g)" stroke-width="8" />
+  <circle cx="100" cy="64" r="12" fill="#00f2ff" filter="url(#glow)" />
+  <circle cx="100" cy="136" r="8" fill="#00f2ff" opacity="0.6" />
+  <path d="M66 100 Q100 70 134 100" fill="none" stroke="url(#g)" stroke-width="6" />
+  <text x="100" y="175" font-family="monospace" font-size="11" fill="#00f2ff" text-anchor="middle" letter-spacing="2">CNX</text>
+</svg>

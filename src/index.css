@@ -1,0 +1,104 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --background: 10 10 12;
+    --foreground: 230 230 240;
+  }
+
+  body {
+    background-color: #0a0a0c;
+    color: #e6e6ea;
+    font-family: 'Inter', ui-sans-serif, system-ui, sans-serif;
+    overflow-x: hidden;
+  }
+
+  ::selection {
+    background-color: #00f2ff;
+    color: #0a0a0c;
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: #2a2a33 #0a0a0c;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: #0a0a0c;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background-color: #2a2a33;
+    border-radius: 4px;
+  }
+
+  .glass-panel {
+    background: rgba(22, 22, 27, 0.6);
+    backdrop-filter: blur(8px);
+    border: 1px solid #2a2a33;
+  }
+
+  .bg-gradient-cyber {
+    background: linear-gradient(135deg, #0a0a0c 0%, #111114 100%);
+  }
+
+  .border-cyber {
+    border-color: #2a2a33;
+  }
+
+  .accent-text {
+    color: #00f2ff;
+  }
+
+  .accent-bg {
+    background-color: #00f2ff;
+    color: #0a0a0c;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center rounded px-4 py-2 text-sm font-medium transition-all duration-150 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-offset-[#0a0a0c] disabled:opacity-50 disabled:pointer-events-none;
+  }
+
+  .btn-primary {
+    @apply btn bg-[#00f2ff] text-[#0a0a0c] hover:bg-[#33f6ff] focus:ring-[#00f2ff];
+  }
+
+  .btn-secondary {
+    @apply btn bg-transparent border border-[#2a2a33] text-[#e6e6ea] hover:bg-[#1a1a20] focus:ring-[#2a2a33];
+  }
+
+  .btn-ghost {
+    @apply btn bg-transparent text-[#8a8a96] hover:bg-[#1a1a20] hover:text-[#e6e6ea] focus:ring-[#2a2a33];
+  }
+
+  .btn-danger {
+    @apply btn bg-transparent border border-[#ff4d4d]/30 text-[#ff4d4d] hover:bg-[#ff4d4d]/10 focus:ring-[#ff4d4d];
+  }
+
+  .input-field {
+    @apply block w-full rounded border border-[#2a2a33] bg-[#0a0a0c]/50 px-3 py-2 text-sm text-[#e6e6ea] placeholder-[#6b6b78] transition-colors focus:outline-none focus:border-[#00f2ff] focus:ring-1 focus:ring-[#00f2ff];
+  }
+
+  .panel {
+    @apply rounded-xl border border-[#2a2a33] bg-[#111114] text-[#e6e6ea];
+  }
+
+  .card {
+    @apply rounded-lg border border-[#2a2a33] bg-[#16161b] p-4 text-sm;
+  }
+}
