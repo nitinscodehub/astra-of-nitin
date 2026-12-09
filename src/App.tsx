@@ -197,14 +197,17 @@ export default function App() {
     setTimeout(() => setToasts((prev) => prev.filter((t) => t.id !== id)), 4000);
   };
 
-  // --- Compatible tools ---
+  // --- Compatible tools (deduplicated by tool id) ---
   const compatibleTools = useMemo(() => {
     if (!detected) return [];
     const t = detected.type as InputType;
+    const seen = new Set<string>();
     return TOOLS.filter(
       (tool) =>
         (tool.supportedInputs.includes(t) || tool.supportedInputs.includes('text')) &&
-        !settings.competitionMode.disabledToolIds.includes(tool.id),
+        !settings.competitionMode.disabledToolIds.includes(tool.id) &&
+        !seen.has(tool.id) &&
+        (seen.add(tool.id), true),
     );
   }, [detected, settings.competitionMode]);
 
@@ -555,7 +558,7 @@ export default function App() {
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className={`text-[9px] font-bold tracking-wider px-2 py-0.5 rounded bg-[#000]/40 border border-white/10 text-[${color}]`}>
-              {tool.priority}
+              {PRIORITY_BADGE[tool.priority].label}
             </span>
             {disabled && (
               <span className="text-[9px] font-bold text-[#ff4d4d] bg-[#ff4d4d]/10 border border-[#ff4d4d]/20 px-2 py-0.5 rounded">
@@ -585,8 +588,8 @@ export default function App() {
       <header className="border-b border-[#2a2a33]/50 bg-[#0a0a0c]/60 backdrop-blur-md sticky top-0 z-30">
         <div className="flex items-center justify-between px-5 h-16">
           <div className="flex items-center gap-3 cursor-pointer" onClick={() => setView('workspace')}>
-            <img src="/logo.svg" alt="CTF NEXUS PRO logo" className="w-8 h-8 rounded-lg shadow-[0_0_15px_rgba(0,242,255,0.35)]" />
-            <div>
+            <img src="/logo.svg" alt="" className="w-8 h-8 rounded-lg shadow-[0_0_15px_rgba(0,242,255,0.35)]" aria-hidden="true" />
+            <div className="flex flex-col">
               <span className="font-bold text-xl tracking-tighter text-[#00f2ff]">CTF NEXUS</span>
               <span className="font-semibold text-[10px] text-[#8a8a96] uppercase tracking-widest ml-1">PRO</span>
             </div>
@@ -776,7 +779,7 @@ export default function App() {
                     </div>
                   </div>
 
-                  {detected && (
+                  {detected && (rawText.trim() || file) && (
                     <div className="mb-4 p-3 rounded-xl border border-[#2a2a33]/50 bg-[#0a0a0c]/40">
                       <div className="flex items-center gap-2 mb-2">
                         <Info className="w-3 h-3 text-[#00f2ff]" />
@@ -796,9 +799,9 @@ export default function App() {
                   )}
 
                   <div className="flex flex-wrap gap-1.5 mb-3">
-                    {['P1', 'P2', 'P3'].map((p) => (
+                    {(['P1' as const, 'P2' as const, 'P3' as const] as const).map((p) => (
                       <button key={p} className="px-2 py-1 rounded text-[10px] border border-[#2a2a33]/50 bg-[#16161b] text-[#8a8a96] hover:border-[#00f2ff]/50 hover:text-[#00f2ff] transition">
-                        {p}
+                        {PRIORITY_BADGE[p].label}
                       </button>
                     ))}
                   </div>
