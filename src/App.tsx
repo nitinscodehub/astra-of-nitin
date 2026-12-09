@@ -127,7 +127,6 @@ export default function App() {
   const [activeToolId, setActiveToolId] = useState<string | null>(null);
   const [result, setResult] = useState<ToolResult | null>(null);
   const [processing, setProcessing] = useState(false);
-  const [processId, setProcessId] = useState<string | null>(null);
   const [extraParams, setExtraParams] = useState<Record<string, any>>({});
 
   // --- Persisted state ---
@@ -136,7 +135,6 @@ export default function App() {
     competitionMode: { enabled: false, disabledToolIds: [], allowInternet: false },
   });
 
-  const abortRef = useRef<AbortController | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
 
   // --- Theme ---
@@ -375,7 +373,7 @@ export default function App() {
 
   // --- Run tool ---
   const runTool = useCallback(
-    (toolId: string) => {
+    async (toolId: string) => {
       const tool = getToolById(toolId);
       if (!tool) return;
       if (settings.competitionMode.disabledToolIds.includes(toolId)) {
@@ -396,8 +394,41 @@ export default function App() {
       setResult(null);
       setProcessing(true);
       const id = crypto.randomUUID();
-      setProcessId(id);
-      abortRef.current = new AbortController();
+
+      // Some tools need browser APIs (Image/Canvas/AudioContext) unavailable in workers.
+      const mainThreadTools = new Set(['image-info', 'qr-decode', 'audio-info', 'waveform', 'spectrum']);
+      if (mainThreadTools.has(toolId)) {
+        try {
+          let msg: any;
+          if (toolId === 'image-info') {
+            const { getImageDimensions } = await import('@/lib/image');
+            const info = await getImageDimensions(arrayBuffer!);
+            msg = { id, success: true, output: `${info.width} x ${info.height}`, explanation: 'Image dimensions in pixels.', technicalDetails: [`Width: ${info.width}`, `Height: ${info.height}`, `Size: ${arrayBuffer?.byteLength ?? 0} bytes`], warnings: [], errors: [], meta: {} };
+          } else if (toolId === 'qr-decode') {
+            const { runMiscTool } = await import('@/lib/misc');
+            const r = await runMiscTool('qr-decode', arrayBuffer as any, extraParams);
+            msg = { id, ...(r as any) };
+          } else {
+            const { runAudioTool } = await import('@/lib/audio');
+            const r = await runAudioTool(toolId, arrayBuffer!);
+            msg = { id, ...(r as any) };
+          }
+          setProcessing(false);
+          setResult(msg);
+          if (msg.success) {
+            addHistoryEntry({ inputPreview: (rawText || file?.name || '').slice(0, 80), category: tool.category, toolId, output: msg.output, timestamp: Date.now() });
+            toast('success', `Completed: ${tool.name}`);
+          } else {
+            toast('error', msg.errors?.[0] || 'Processing failed');
+          }
+        } catch (err: any) {
+          setProcessing(false);
+          const msg = { id, success: false, output: '', explanation: '', technicalDetails: [], warnings: [], errors: [err?.message || 'Processing error'], meta: {} };
+          setResult(msg);
+          toast('error', err?.message || 'Processing failed');
+        }
+        return;
+      }
 
       const req: ProcessRequest = {
         id,
@@ -421,7 +452,6 @@ export default function App() {
         if (msg.id !== id) return;
         getWorker()?.removeEventListener('message', handler);
         setProcessing(false);
-        setProcessId(null);
         setResult(msg);
         if (msg.success) {
           addHistoryEntry({
@@ -440,24 +470,24 @@ export default function App() {
       getWorker().postMessage({ type: 'process', ...req });
 
       setTimeout(() => {
-        if (processId === id) {
-          getWorker()?.removeEventListener('message', handler);
-          setProcessing(false);
-          setProcessId(null);
+        // If still processing this same request, surface a timeout.
+        getWorker()?.removeEventListener('message', handler);
+        setProcessing((cur) => {
+          if (!cur) return cur;
           setResult({
             success: false,
             output: '',
             explanation: '',
             technicalDetails: [],
             warnings: [],
-            errors: ['Processing timed out. Try a smaller input.'],
+            errors: ['Processing timed out. Try a smaller input or a different tool.'],
             meta: {},
           });
-          toast('error', 'Processing timed out');
-        }
+          return false;
+        });
       }, 30000);
     },
-    [rawText, file, arrayBuffer, extraParams, settings.competitionMode, processId],
+    [rawText, file, arrayBuffer, extraParams, settings.competitionMode],
   );
 
   // --- Notebook save ---

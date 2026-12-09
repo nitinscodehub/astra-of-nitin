@@ -41,27 +41,34 @@ export function getSpectrumData(buffer: ArrayBuffer): Promise<{ freqs: number[];
     const ac = new (window.AudioContext || (window as any).webkitAudioContext)();
     ac.decodeAudioData(buffer, (ab) => {
       const ch = ab.getChannelData(0);
-      const N = ch.length;
-      // Simple DFT (Goertzel-ish) over frequency bins for visualization
-      const bins = 256;
+      // Downsample to keep computation safe in-browser
+      const maxSamples = 4096;
+      const step = Math.max(1, Math.floor(ch.length / maxSamples));
+      const sampled: number[] = [];
+      for (let i = 0; i < ch.length && sampled.length < maxSamples; i += step) sampled.push(ch[i]);
+      const N = sampled.length;
+      const bins = 64;
       const freqs: number[] = [];
       const magnitudes: number[] = [];
       const nyquist = ab.sampleRate / 2;
       for (let b = 0; b < bins; b++) {
-        const f = (nyquist * b) / bins;
+        const f = (nyquist * (b + 1)) / bins;
         let re = 0, im = 0;
         for (let i = 0; i < N; i++) {
-          const ang = (2 * Math.PI * f * i) / ab.sampleRate;
-          re += ch[i] * Math.cos(ang);
-          im -= ch[i] * Math.sin(ang);
+          const ang = (2 * Math.PI * f * i * step) / ab.sampleRate;
+          re += sampled[i] * Math.cos(ang);
+          im -= sampled[i] * Math.sin(ang);
         }
-        const mag = Math.sqrt(re * re + im * im) / N;
+        const mag = Math.sqrt(re * re + im * im) / Math.max(1, N);
         freqs.push(f);
         magnitudes.push(mag);
       }
+      try { ac.close(); } catch {}
       resolve({ freqs, magnitudes });
-      ac.close();
-    }, reject);
+    }, (err) => {
+      try { ac.close(); } catch {}
+      reject(err);
+    });
   });
 }
 

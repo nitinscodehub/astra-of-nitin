@@ -189,12 +189,15 @@ export function morseEncode(input: string): string {
 }
 
 export function morseDecode(input: string): string {
-  const words = input.split('   ');
+  // Support both " / " and 3-space word separators
+  const normalized = input.trim().replace(/\s*\/\s*/g, '   ');
+  const words = normalized.split(/\s{3,}/);
   return words
     .map((w) =>
       w
         .trim()
-        .split(' ')
+        .split(/\s+/)
+        .filter(Boolean)
         .map((code) => MORSE_REVERSE[code] || '?')
         .join(''),
     )
@@ -214,13 +217,26 @@ export function urlDecode(input: string): string {
 const ENTITY_MAP: Record<string, string> = {
   '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
 };
+const DECODE_MAP: Record<string, string> = {
+  '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'", '&apos;': "'", '&nbsp;': ' ',
+};
 export function htmlEntitiesEncode(input: string): string {
   return input.replace(/[&<>"']/g, (c) => ENTITY_MAP[c]);
 }
 export function htmlEntitiesDecode(input: string): string {
-  const ta = document.createElement('textarea');
-  ta.innerHTML = input;
-  return ta.value;
+  return input
+    .replace(/&(#x?[0-9a-fA-F]+|[a-zA-Z]+);/g, (match, entity) => {
+      if (DECODE_MAP[match]) return DECODE_MAP[match];
+      if (entity.startsWith('#x') || entity.startsWith('#X')) {
+        const code = parseInt(entity.slice(2), 16);
+        return Number.isFinite(code) ? String.fromCodePoint(code) : match;
+      }
+      if (entity.startsWith('#')) {
+        const code = parseInt(entity.slice(1), 10);
+        return Number.isFinite(code) ? String.fromCodePoint(code) : match;
+      }
+      return match;
+    });
 }
 
 // Text reversal

@@ -143,18 +143,23 @@ async function process(request: ProcessRequest): Promise<ProcessResponse> {
   };
 }
 
-const pending = new Map<string, { resolve: (v: ProcessResponse) => void; reject: (e: any) => void }>();
-
-self.addEventListener('message', async (e: MessageEvent<ProcessRequest & { type: 'process' }>) => {
-  if (e.data.type !== 'process') return;
-  const { id } = e.data;
+self.addEventListener('message', async (e: MessageEvent<ProcessRequest & { type?: string }>) => {
+  const data = e.data as ProcessRequest & { type?: string };
+  if (data.type !== 'process') return;
   try {
-    const result = await process(e.data);
-    pending.get(id)?.resolve(result);
-    pending.delete(id);
-  } catch (err) {
-    pending.get(id)?.reject(err);
-    pending.delete(id);
+    const result = await process(data);
+    (self as any).postMessage(result);
+  } catch (err: any) {
+    (self as any).postMessage({
+      id: data.id,
+      success: false,
+      output: '',
+      explanation: '',
+      technicalDetails: [],
+      warnings: [],
+      errors: [err?.message || 'Worker processing error'],
+      meta: {},
+    } satisfies ProcessResponse);
   }
 });
 
