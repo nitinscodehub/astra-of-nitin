@@ -31,11 +31,15 @@ export default {
       animation: {
         'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
         'scan': 'scan 2s linear infinite',
+        'spin-1s': 'spin-1s 1s linear infinite',
       },
       keyframes: {
         scan: {
           '0%': { transform: 'translateY(-100%)' },
           '100%': { transform: 'translateY(100%)' },
+        },
+        'spin-1s': {
+          to: { transform: 'rotate(360deg)' },
         },
       },
     },
